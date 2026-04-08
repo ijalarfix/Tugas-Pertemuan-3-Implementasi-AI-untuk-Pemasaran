@@ -1,0 +1,296 @@
+{
+  "name": "Tugas Pertemuan 3 Implementasi AI untuk Pemasaran",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "ac78055d-e056-450f-b73c-bf17fefc1032",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        528,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1w4ncX99mp_OBqMtqy2R5ApO7FjaiVXZUJMvt2tITxhY",
+          "mode": "list",
+          "cachedResultName": "Auto Posting Scheduler",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w4ncX99mp_OBqMtqy2R5ApO7FjaiVXZUJMvt2tITxhY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1863556145,
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w4ncX99mp_OBqMtqy2R5ApO7FjaiVXZUJMvt2tITxhY/edit#gid=1863556145"
+        },
+        "options": {}
+      },
+      "id": "76e4f102-1c38-4865-ab2c-279324425b98",
+      "name": "Ambil data posting",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        736,
+        16
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "N6M0Qzv64253OSsw",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst now = new Date();\nconst nowJakarta = new Date(\n  now.toLocaleString(\"en-US\", { timeZone: \"Asia/Jakarta\" })\n);\n\nconst postsToSend = [];\n\nfor (const item of items) {\n  const row = item.json;\n\n  let dateStr = row[\"Scheduled Date\"];\n  const timeStr = row[\"Scheduled Time\"];\n  const status = row[\"Status\"];\n\n  if (!dateStr || !timeStr) continue;\n\n  // kalau status ada, harus Pending\n  if (status && status !== \"Pending\") continue;\n\n  // handle format DD/MM/YYYY\n  if (dateStr.includes(\"/\")) {\n    const [day, month, year] = dateStr.split(\"/\");\n    dateStr = `${year}-${month}-${day}`;\n  }\n\n  const dateTimeString = `${dateStr} ${timeStr}`;\n\n  const scheduledTime = new Date(\n    new Date(dateTimeString).toLocaleString(\"en-US\", {\n      timeZone: \"Asia/Jakarta\"\n    })\n  );\n\n  if (scheduledTime <= nowJakarta) {\n    postsToSend.push(item);\n  }\n}\n\nreturn postsToSend;"
+      },
+      "id": "87455839-be1a-49ff-8b8f-3c08374b6984",
+      "name": "Filter ready post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        16
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "chatId": "5001998093",
+        "text": "={{ $json.Content }}",
+        "additionalFields": {}
+      },
+      "id": "0f309b88-052b-4328-8ad7-3080277fd008",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        16
+      ],
+      "webhookId": "2b952d77-98bf-43e2-b881-768d9ffa6c80",
+      "credentials": {
+        "telegramApi": {
+          "id": "8g99ErS7vVL5nvf0",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "01b8bb88-c13b-48b7-91c0-23925cd0b50d",
+              "name": "row_number",
+              "value": "={{ $('Filter ready post').item.json.row_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        16
+      ],
+      "id": "1e8b0a63-4817-482a-b073-ce4c348dd126",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1w4ncX99mp_OBqMtqy2R5ApO7FjaiVXZUJMvt2tITxhY",
+          "mode": "list",
+          "cachedResultName": "Auto Posting Scheduler",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w4ncX99mp_OBqMtqy2R5ApO7FjaiVXZUJMvt2tITxhY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1863556145,
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w4ncX99mp_OBqMtqy2R5ApO7FjaiVXZUJMvt2tITxhY/edit#gid=1863556145"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $('Filter ready post').item.json.ID }}",
+            "Status": "Published"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Content",
+              "displayName": "Content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Scheduled Date",
+              "displayName": "Scheduled Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Scheduled Time",
+              "displayName": "Scheduled Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1552,
+        16
+      ],
+      "id": "8e142c65-c091-4de9-bf7a-fd37b33e3bdd",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "N6M0Qzv64253OSsw",
+          "name": "Google Sheets account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Ambil data posting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil data posting": {
+      "main": [
+        [
+          {
+            "node": "Filter ready post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter ready post": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "696f747c-c0d0-49ae-87a5-a6f678151b28",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "90878207735c29d8d25f252dc76fe738a383a52987abadf51e7fc923095cafc4"
+  },
+  "id": "WZbksuzc1BvfQH7g",
+  "tags": []
+}
